@@ -1,0 +1,22 @@
+#!/bin/sh
+# 起動スクリプト (ブラウザの AppImage ビルダー用 / tar をそのまま AppDir にする場合)
+# 速く起動するための工夫:
+#  * 本体をモジュールとして読み込む → コンパイル結果(.pyc)を ~/.cache に保存して2回目以降は再利用
+#  * 起動前の「tkinter が使えるか」の確認(Python をもう1回起動していた)をやめた
+#  * -s: ユーザーの site-packages を読まない
+#  * 0.6.0: 画面は GTK4 (PyGObject)。GDK_BACKEND は指定しない (Wayland なら Wayland で動く)
+#    ディストリの python3-gobject / python3-tkinter はシステムの python3 用なので /usr/bin/python3 を優先
+#  * 0.7.0: 「変換」ページはシステムの ffmpeg / ffprobe を PATH から使う (同梱・ダウンロードはしない)
+HERE="$(dirname "$(readlink -f "$0")")"
+if [ -x /usr/bin/python3 ]; then PY=/usr/bin/python3; else PY="$(command -v python3 || echo /usr/bin/python3)"; fi
+if [ ! -x "$PY" ]; then
+    echo "python3 が必要です" >&2
+    command -v notify-send >/dev/null 2>&1 && notify-send "Walkman Transfer" "python3 が必要です"
+    exit 1
+fi
+export PYTHONPYCACHEPREFIX="${XDG_CACHE_HOME:-$HOME/.cache}/walkman-transfer/pycache"
+# WALKMAN_NO_IME=1 で日本語入力(XIM)を使わずに起動 (tkinter 版で入力メソッドとの相性を確認する用)
+# WALKMAN_TK=1 で従来の tkinter 版を強制
+[ "${WALKMAN_NO_IME:-0}" != "0" ] && export XMODIFIERS="@im=none"
+export WALKMAN_HERE="$HERE"
+exec "$PY" -s -c 'import os, sys; sys.path.insert(0, os.environ["WALKMAN_HERE"]); import walkman_transfer; walkman_transfer.main()' "$@"
