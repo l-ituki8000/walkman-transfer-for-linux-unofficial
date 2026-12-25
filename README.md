@@ -1,7 +1,7 @@
-# Walkman Transfer 0.7.0
+# Walkman Transfer 1.0.0
 
-Python3 + GTK4 (PyGObject)。本体 `walkman_transfer.py` と画面 `gtk_ui.py`。
-GTK4 が無い環境では従来の tkinter 版の画面で起動します(処理部分は標準ライブラリのみ)。
+C++17 + Qt6 Widgets。ソースは `src/main.cpp` の 1 本だけです(ブラウザの AppImage ビルダーでそのままコンパイルできる形)。
+見た目・機能・設定ファイル・CLI は 0.7.0 (Python + GTK4) と同じです。
 
 ## 機能
 - **デバイス判定**: 接続中のストレージが Walkman かを自動で確認します。
@@ -16,15 +16,15 @@ GTK4 が無い環境では従来の tkinter 版の画面で起動します(処�
   - システム領域(System Volume Information 等)は表示せず、触りません
 - **変換(動画 → 音声)**: 動画ファイルから音声だけを取り出して MP3 / AAC(.m4a) / WAV に変換、または元の音声をそのままコピー。
   変換後にライブラリ(Walkman)や転送リストへ追加できます。システムの `ffmpeg` / `ffprobe` を使います(下の「依存」参照)。
-- **ライト/ダーク切替**: 上部バー右端の SVG アイコン(☀/☾)ボタン(設定は `~/.config/walkman-transfer/config.json` に保存)
-  アイコンは `icons/sun.svg` / `icons/moon.svg`。GTK 版は gdk-pixbuf の SVG 読み込み → rsvg-convert → 同梱 PNG の順、
-  tkinter 版は Tk 8.7 以降なら SVG を直接、Tk 8.6 では rsvg-convert、どちらも無ければ同梱 PNG で表示します。
+- **ライト/ダーク切替**: 上部バー右端の ☀ / ☾ ボタン(設定は `~/.config/walkman-transfer/config.json` に保存)。
+  アイコンは SVG(`icons/sun.svg` / `icons/moon.svg`。ソースにも同じものを内蔵)。Qt の SVG プラグイン
+  (`qt6-svg-plugins` / `qt6-qtsvg`)があればそれで表示し、無ければ同じ形を QPainter で描きます。
 
 ## キー操作(ライブラリ)
 Enter 開く / BackSpace 上へ / Alt+←→ 戻る・進む / F2 名前変更 / Delete 削除 / Ctrl+C,X,V コピー・切取・貼付 / Ctrl+A 全選択 / Ctrl+Shift+N 新規フォルダ / F5 更新 / Esc 検索解除
 
 ## 使い方
-- GUI: `python3 walkman_transfer.py`  (GTK4 版。`WALKMAN_TK=1` で tkinter 版を強制)
+- GUI: `walkman-transfer` (AppImage なら AppImage をそのまま実行)
 - CLI:
   - `--cli --list-devices`  (判定結果と理由も表示)
   - 転送: `--cli -d <ストレージのルート> -s <フォルダ/ファイル...> [--profile NW-S766] [--layout tags|keep|flat] [--artist-tag artist|albumartist|composer] [--dry-run]`
@@ -34,6 +34,10 @@ Enter 開く / BackSpace 上へ / Alt+←→ 戻る・進む / F2 名前変更 /
   - Walkmanと確認できないデバイスへの書き込み/削除は `--force` が必要
   - 音声の取り出し: `--extract-audio <動画...> [--format mp3|aac|wav|copy] [--bitrate 128|192|256|320] [--out <保存先フォルダ>]`
     (既定は MP3 256 kbps・動画と同じフォルダ。同名のファイルがあれば ` (1)` などを付け、上書きしません。デバイスの指定は不要)
+  - `--help` / `--version`
+- 調査用: `WALKMAN_DEBUG=1` で起動の各段階の時間を表示(「Qt 読み込み完了」「画面の組み立て完了」「最初の描画完了」「デバイス検出 開始/完了」)
+- 窓の枠: GNOME 風の上部バー(─ □ ✕ のボタンつき)を自分で描きます。空いた所のドラッグで移動、ダブルクリックで最大化、
+  縁のドラッグで大きさを変えられます。KDE の普段の枠を使いたいときは `WALKMAN_SYSTEM_TITLEBAR=1` で起動してください
 
 ## NW-S766 でのデバッグ手順
 1. WalkmanをUSB接続。MTPの場合はファイルマネージャで一度開き gvfs にマウントさせる
@@ -46,9 +50,9 @@ Enter 開く / BackSpace 上へ / Alt+←→ 戻る・進む / F2 名前変更 /
 5. 確認してほしい点: MTP経由の 削除 / 名前変更 / 移動(gvfsが対応していない場合は、移動はコピー+削除で代替します)、日本語ファイル名、大きいWAV/FLAC。
 
 ## 依存
-- python3, GTK4 + PyGObject: `python3-gobject gtk4` (Fedora) / `python3-gi gir1.2-gtk-4.0` (Debian/Ubuntu)
-  - あれば libadwaita (`libadwaita` / `gir1.2-adw-1`) も使います(無くても同じ見た目で動きます)
-  - 任意: python3-tkinter (Fedora) / python3-tk (Debian/Ubuntu) … GTK4 が無いときの代わりの画面
+- 実行時: **Qt 6.2 以降の Core / Gui / Widgets** だけ(KDE Plasma 6 なら入っています)
+  - Fedora: `qt6-qtbase-gui` / Debian・Ubuntu: `libqt6widgets6`
+  - あれば: `qt6-qtsvg` (Fedora) / `qt6-svg-plugins` (Debian・Ubuntu) … ☀/☾ アイコンを SVG で表示(無くても同じ形で表示)
 - MTP接続: gvfs-backends(gvfs-mtp), gvfs-fuse
 - 「変換」ページ / `--extract-audio`: システムの **ffmpeg と ffprobe**(PATH から探します。同梱・ダウンロードはしません)
   - Fedora: `sudo dnf install ffmpeg-free`(または RPM Fusion の `ffmpeg`)
@@ -56,11 +60,51 @@ Enter 開く / BackSpace 上へ / Alt+←→ 戻る・進む / F2 名前変更 /
   - Arch: `sudo pacman -S ffmpeg`
   - パッケージでは「推奨」依存です(deb: `Recommends: ffmpeg` / rpm: `Recommends: ffmpeg-free`)。無くても他の機能は使えます
 - 日本語表示: Noto Sans CJK JP / IPAゴシック 等のフォント(自動選択)
+- Python・PyGObject・GTK4・tkinter は**不要**になりました
+
+## ビルド
+- **ブラウザの AppImage ビルダー**(おすすめ。手元にコンパイラ不要): 下の「1.0.0 の変更」を参照
+- CMake: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build` → `build/walkman-transfer`
+  (必要: cmake / g++ か clang++ / `qt6-base-dev` (Debian・Ubuntu) または `qt6-qtbase-devel` (Fedora))
+- 1 行で: `g++ -std=c++17 -O2 -fPIC src/main.cpp -o walkman-transfer $(pkg-config --cflags --libs Qt6Widgets)`
 
 ## パッケージ
-- deb: `packaging/build-deb.sh`  → `dist/*.deb`
-- AppImage: `packaging/build-appimage.sh` (appimagetool必要。システムの python3 + PyGObject(GTK4) を利用、無ければ python3-tk)
-- rpm: `packaging/build-rpm.sh` (rpmbuild必要)
+- deb: `packaging/build-deb.sh`  → `dist/walkman-transfer_<版>_<arch>.deb`
+  (`Depends: libqt6widgets6` ほか / `Recommends: ffmpeg, qt6-svg-plugins` ほか)
+- rpm: `packaging/build-rpm.sh` (rpmbuild必要。`BuildRequires: qt6-qtbase-devel` / `Requires: qt6-qtbase-gui` / `Recommends: ffmpeg-free, qt6-qtsvg`)
+- AppImage (手元でビルド): `packaging/build-appimage.sh` (appimagetool必要。Qt6 は同梱せず OS のものを使う軽量版)
+
+## 1.0.0 の変更 (C++ / Qt6 で書き直し)
+- **Python + GTK4 (PyGObject) / tkinter から、C++17 + Qt6 Widgets に書き直しました。** 機能・見た目・操作・CLI は 0.7.0 と同じです。
+  - 3 つのページ(転送 / ライブラリ / 変換)、サイドバー、デバイスの一覧と「再検出」「フォルダ指定…」、
+    gvfs の MTP (`/run/user/<UID>/gvfs/mtp:host=…`) と USB マスストレージの検出、確認済み / 推定 / 未確認の判定と書き込み前の確認、空き容量のバー
+  - 転送(タグからの自動整理・同サイズの省略・速度と残り時間)、ライブラリの全操作(キー操作・右クリック・ドラッグ&ドロップ)、
+    変換(ffmpeg / ffprobe を QProcess で実行。`-progress` で進み具合、「中止」で書きかけのファイルを削除、` (1)` の付け方、
+    ライブラリ・転送リストへの追加、ファイルマネージャからのドロップ、ffmpeg が無いときのお知らせ)
+  - 下部の状態表示・進捗バー・「中止」、ライト/ダーク(配色表は 0.7.0 と同じ)
+- **設定ファイルはそのまま使えます**: 場所(`~/.config/walkman-transfer/config.json`、`XDG_CONFIG_HOME` も同じ)もキーも同じで、
+  書き換えるのは変えた項目だけ。キーの並びも保ち、0.7.0 と同じ形(インデント 2・日本語はそのまま)で保存します。0.7.0 の `ui_font` などのキーも残します
+- **CLI も同じ**です(引数・省略形・エラー表示・`--help`・終了コード)。0.7.0 と出力を突き合わせて確認しました
+- 見た目: Qt の **Fusion スタイル + QSS** で GTK 版を再現しています(GNOME 風の平らな上部バー、色帯つきの枠付きグループ、行の区切り線、
+  オレンジのアクセント、ライト/ダークの配色)。**KDE の Breeze などのテーマ設定に左右されず**、どの環境でも同じ見た目になります
+- 起動が速く、メモリも少なくなりました(手元の計測で、最初の描画まで 0.7.0 の約半分、メモリ (RSS) も約半分)
+- `WALKMAN_TK` / `WALKMAN_NO_IME`(0.7.0 の tkinter 用の切替)は不要になったため、指定しても何もしません。
+  日本語入力は Qt の入力メソッド(fcitx5 など)をそのまま使います
+- タグの文字コードの判定(UTF-8 → CP932 → Latin-1)は Python と同じ対応表で行います。`mutagen` による補完はなくなりました
+- 実行時に何かをダウンロードすることはありません(ffmpeg もシステムのものを使います)
+
+### ブラウザの AppImage ビルダーでのビルド
+1. `walkman-transfer-1.0.0.tar.gz` を AppImage ビルダーに読み込みます(設定は変えなくてよいです)。
+   「C/C++ のソースをブラウザ内でコンパイルする」がオンになっていることだけ確認してください(既定でオン)
+2. ビルダーは次のように扱います:
+   - `CMakeLists.txt` があり実行ファイルが入っていないので「C/C++ のソースプロジェクト」と判定
+   - `add_executable(walkman-transfer src/main.cpp)` からソースは `src/main.cpp` の 1 本、`find_package(Qt6 … Widgets)` から Qt6 の Widgets / Gui / Core、
+     `CMAKE_CXX_STANDARD 17`、`-Os` を読み取ります(moc・.ui・.qrc は使っていません。シグナルの接続はすべてラムダ式です)
+   - `packaging/AppRun`・`packaging/walkman-transfer.desktop`・`packaging/walkman-transfer.svg` を AppImage のルートに使います
+   - `AppRun` が起動する `usr/bin/walkman-transfer` が無いので、ブラウザ内(WASM 版 Clang 8 + LLD、Ubuntu 22.04 の Qt 6.2 ヘッダ)で
+     コンパイルして `usr/bin/walkman-transfer` に置きます。ソース・CMakeLists.txt・packaging/ のスクリプトは AppImage に入りません
+3. 「ビルド」を押すと AppImage ができます。コンパイルは 1 本で 1 分ほどです(初回のみコンパイラとヘッダ 約70MB を取得して保存)
+4. 実行時は OS の Qt6 を使います(KDE Plasma 6 なら追加のインストールは不要)。ffmpeg は「変換」ページを使うときだけ必要です
 
 ## 保存先のフォルダ構成 (0.4)
 
@@ -70,7 +114,7 @@ Enter 開く / BackSpace 上へ / Alt+←→ 戻る・進む / F2 名前変更 /
     (タグが無い場合) MUSIC/Unknown Artist/Unknown Album/<ファイル名>
 
 - フォルダ名の基準は「アーティスト(既定)」「アルバムアーティスト」「作曲者」から選べます(`--artist-tag`)。指定したタグが空なら他のタグ → それも無ければ Unknown Artist。
-- タグ読み取りは標準ライブラリのみ(ID3v1/v2, FLAC, Ogg/Opus, MP4/M4A, WAV(INFO・id3), AIFF, DSF, APE, WMA)。`mutagen` が入っていれば不足分を補います。
+- タグ読み取りは自前の実装(ID3v1/v2, FLAC, Ogg/Opus, MP4/M4A, WAV(INFO・id3), AIFF, DSF, APE, WMA)。0.7.0 までは `mutagen` があれば不足分を補っていました(1.0.0 では使いません)。
 - `.lrc` は同名の曲と同じフォルダへ。同じ保存先になる別ファイルは `名前 (2).wav` になります。
 - `--layout keep` で元のフォルダ構造のまま、`--layout flat` で MUSIC 直下に転送。
 

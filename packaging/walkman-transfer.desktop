@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Walkman Transfer
+Name[ja]=Walkman 転送
+Comment=Transfer music to Sony Walkman (MTP / USB mass storage) and extract audio from videos
+Comment[ja]=WalkmanへMTP/USBマスストレージで音楽を転送・動画から音声を取り出し
+Exec=walkman-transfer
+Icon=walkman-transfer
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+StartupWMClass=walkman-transfer

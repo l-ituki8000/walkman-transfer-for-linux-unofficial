@@ -1,0 +1,5 @@
+#!/bin/sh
+# 1.0.0: C++ / Qt6 版。usr/bin/walkman-transfer (ブラウザ内でコンパイルされたバイナリ) を起動するだけ。
+# Qt6 は OS のもの (KDE Plasma 6 なら入っています) を使い、ffmpeg もシステムのものを PATH から使う (同梱・ダウンロードはしない)。
+HERE="$(dirname "$(readlink -f "$0")")"
+exec "$HERE/usr/bin/walkman-transfer" "$@"
