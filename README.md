@@ -30,7 +30,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 
 # 1行で直接コンパイルする場合
-g++ -std=c++17 -O2 -fPIC src/main.cpp -o walkman-transfer \$(pkg-config --cflags --libs Qt6Widgets)
+g++ -std=c++17 -O2 -fPIC src/main.cpp -o walkman-transfer $(pkg-config --cflags --libs Qt6Widgets)
 ```
 
 *(※ブラウザの AppImage ビルダーにリポジトリの tar.gz を読み込ませるだけでもビルドできます)*
